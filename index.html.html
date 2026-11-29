@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>사진 확대·축소 실험실 | 6학년 수학</title>
+<style>
+:root{font-family:system-ui,-apple-system,"Noto Sans KR",sans-serif;color:#202938;background:#f4f7fb}
+*{box-sizing:border-box}body{margin:0;padding:22px 14px}
+main{max-width:760px;margin:auto}.header{margin-bottom:18px}
+h1{font-size:clamp(23px,5vw,32px);margin:0 0 6px}.sub{color:#64748b;font-size:14px}
+.card{background:white;border:1px solid #e1e7ef;border-radius:18px;padding:17px;margin:13px 0;box-shadow:0 3px 12px #1725540a}
+.upload{display:flex;align-items:center;justify-content:center;gap:10px;padding:18px;border:2px dashed #9baec8;border-radius:14px;background:#f8fbff;cursor:pointer;font-weight:700}
+input[type=file]{position:absolute;width:1px;height:1px;opacity:0}
+.stage{min-height:220px;max-height:420px;overflow:auto;background:#f1f5f9;border-radius:12px;display:flex;align-items:center;justify-content:center;padding:12px}
+#preview{display:none;max-width:none;flex:none}
+.muted{color:#64748b;font-size:12px}.section-title{font-weight:750;margin-bottom:12px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.mode{background:#eff6ff;color:#1d4ed8;padding:10px 12px;border-radius:10px;font-size:13px;margin:10px 0}
+.control{margin:18px 0}.control label{font-weight:700;font-size:14px}
+input[type=range]{width:100%;accent-color:#2563eb;margin:12px 0 4px}
+.scale{display:flex;justify-content:space-between;color:#64748b;font-size:12px}
+.switch{width:22px;height:22px;accent-color:#2563eb}
+button{border:0;border-radius:10px;padding:11px 14px;background:#e8efff;color:#1e40af;font-weight:700;cursor:pointer}
+button:disabled,input:disabled{opacity:.45;cursor:not-allowed}
+.reset{width:100%;margin-top:8px}
+.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.stat{background:#f5f8fc;border-radius:12px;padding:13px}
+.stat small{display:block;color:#64748b;margin-bottom:5px}.stat strong{font-size:19px;overflow-wrap:anywhere}
+.ratio{font-size:25px;color:#1d4ed8;font-weight:800}
+.think{line-height:1.8;color:#475569;font-size:13px;padding-left:20px}
+footer{text-align:center;color:#64748b;font-size:12px;margin:22px 0}
+@media(min-width:600px){body{padding:32px 20px}.card{padding:21px}}
+</style>
+</head>
+<body>
+<main>
+<header class="header">
+<h1>📐 사진 확대·축소 실험실</h1>
+<div class="sub">6학년 수학 · 비와 비율 — 사진의 가로와 세로 길이 변화를 관찰해 보세요.</div>
+</header>
+
+<label class="upload" for="photo">📷 사진 선택하기 <span class="muted">내 기기에서 사진 불러오기</span></label>
+<input id="photo" type="file" accept="image/*">
+<div id="message" class="muted" style="margin:9px 3px">사진을 선택하면 실험을 시작할 수 있습니다.</div>
+
+<section class="card">
+<div class="row section-title"><span>사진 미리보기</span><span id="zoomLabel" class="muted">가로 100% × 세로 100%</span></div>
+<div class="stage" id="stage">
+<div id="empty" style="text-align:center;color:#64748b"><div style="font-size:42px">🖼️</div><div>사진을 업로드해 주세요.</div></div>
+<img id="preview" alt="업로드한 사진 미리보기">
+</div>
+<p class="muted">사진이 커지면 미리보기 영역을 스크롤해 전체를 확인할 수 있습니다.</p>
+</section>
+
+<section class="card">
+<div class="section-title">비율 조절 설정</div>
+<div class="row">
+<div><strong>비율 유지</strong><div class="muted">켜면 가로와 세로가 같은 배율로 변합니다.</div></div>
+<input id="lock" class="switch" type="checkbox" checked disabled aria-label="비율 유지">
+</div>
+<div id="mode" class="mode">🔒 비율 유지 중: 두 슬라이더가 함께 움직입니다.</div>
+
+<div class="control">
+<div class="row"><label for="xRange">↔ 가로 길이</label><strong id="xValue">100%</strong></div>
+<input id="xRange" type="range" min="25" max="200" step="5" value="100" disabled>
+<div class="scale"><span>25% 축소</span><span>100% 원본</span><span>200% 확대</span></div>
+</div>
+<div class="control">
+<div class="row"><label for="yRange">↕ 세로 길이</label><strong id="yValue">100%</strong></div>
+<input id="yRange" type="range" min="25" max="200" step="5" value="100" disabled>
+<div class="scale"><span>25% 축소</span><span>100% 원본</span><span>200% 확대</span></div>
+</div>
+<button id="reset" class="reset" disabled>↺ 원본 크기로 되돌리기</button>
+</section>
+
+<section class="card">
+<div class="section-title">사진의 길이 비교 <span class="muted">(단위: px)</span></div>
+<div class="stats">
+<div class="stat"><small>원본 가로</small><strong id="ow">—</strong></div>
+<div class="stat"><small>현재 가로</small><strong id="cw">—</strong></div>
+<div class="stat"><small>원본 세로</small><strong id="oh">—</strong></div>
+<div class="stat"><small>현재 세로</small><strong id="ch">—</strong></div>
+</div>
+<hr style="border:0;border-top:1px solid #e5eaf1;margin:17px 0">
+<div class="row"><span>현재 가로 : 세로</span><span id="ratio" class="ratio">—</span></div>
+<div class="row" style="margin-top:9px"><span class="muted">원본 가로 : 세로</span><strong id="originalRatio">—</strong></div>
+</section>
+
+<section class="card">
+<div class="section-title">🔎 생각해 보기</div>
+<ul class="think">
+<li>비율 유지를 켜고 사진을 확대해 보세요.</li>
+<li>비율 유지를 끄고 가로만 늘려 보세요.</li>
+<li>이번에는 세로만 줄여 보세요.</li>
+<li>가로와 세로의 비율은 어떻게 달라졌나요?</li>
+</ul>
+</section>
+<footer>사진은 이 기기의 브라우저에서만 처리되며 별도 서버로 전송되지 않습니다.</footer>
+</main>
+<script>
+(()=>{
+const $=id=>document.getElementById(id);
+let objectUrl=null,originalW=0,originalH=0,displayW=0,displayH=0,x=100,y=100;
+const photo=$('photo'),img=$('preview'),lock=$('lock'),xr=$('xRange'),yr=$('yRange');
+const fmt=n=>Number(n.toFixed(2)).toLocaleString('ko-KR',{maximumFractionDigits:2});
+const gcd=(a,b)=>b===0?a:gcd(b,a%b);
+function ratio(a,b){let aa=Math.round(a*1000),bb=Math.round(b*1000),d=gcd(aa,bb);return `${aa/d} : ${bb/d}`;}
+function render(){
+ $('xValue').textContent=x+'%';$('yValue').textContent=y+'%';
+ $('zoomLabel').textContent=`가로 ${x}% × 세로 ${y}%`;
+ xr.value=x;yr.value=y;
+ $('mode').textContent=lock.checked?'🔒 비율 유지 중: 두 슬라이더가 함께 움직입니다.':'🔓 비율 유지 해제: 가로와 세로를 따로 조절합니다.';
+ if(!originalW)return;
+ img.style.width=(displayW*x/100)+'px';img.style.height=(displayH*y/100)+'px';
+ $('ow').textContent=fmt(originalW);$('oh').textContent=fmt(originalH);
+ $('cw').textContent=fmt(originalW*x/100);$('ch').textContent=fmt(originalH*y/100);
+ $('ratio').textContent=ratio(originalW*x/100,originalH*y/100);
+ $('originalRatio').textContent=ratio(originalW,originalH);
+}
+function setX(v){x=Math.max(25,Math.min(200,v));if(lock.checked)y=x;render();}
+function setY(v){y=Math.max(25,Math.min(200,v));if(lock.checked)x=y;render();}
+photo.addEventListener('change',()=>{
+ const f=photo.files&&photo.files[0];if(!f)return;
+ if(!f.type.startsWith('image/')){$('message').textContent='이미지 파일을 선택해 주세요.';return;}
+ if(objectUrl)URL.revokeObjectURL(objectUrl);
+ objectUrl=URL.createObjectURL(f);
+ const probe=new Image();
+ probe.onload=()=>{
+ originalW=probe.naturalWidth;originalH=probe.naturalHeight;
+ const scale=Math.min(480/originalW,300/originalH,1);
+ displayW=originalW*scale;displayH=originalH*scale;
+ img.src=objectUrl;img.style.display='block';$('empty').style.display='none';
+ $('message').textContent=`사진을 불러왔습니다. 원본 크기: ${originalW} × ${originalH}px`;
+ lock.disabled=false;xr.disabled=false;yr.disabled=false;$('reset').disabled=false;
+ x=100;y=100;render();
+ };
+ probe.onerror=()=>{$('message').textContent='사진을 불러오지 못했습니다. 다른 사진을 선택해 주세요.';};
+ probe.src=objectUrl;
+});
+xr.addEventListener('input',()=>setX(Number(xr.value)));
+yr.addEventListener('input',()=>setY(Number(yr.value)));
+lock.addEventListener('change',()=>{if(lock.checked)y=x;render();});
+$('reset').addEventListener('click',()=>{x=100;y=100;render();});
+render();
+})();
+</script>
+</body>
+</html>
